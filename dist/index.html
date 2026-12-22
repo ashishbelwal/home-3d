@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Modern Indian 4BHK — 3D Walkthrough & Daylight Simulator</title>
+    <script type="module" crossorigin src="/assets/index-BiJwV2QS.js"></script>
+    <link rel="stylesheet" crossorigin href="/assets/index-DWBejJt7.css">
+  </head>
+  <body>
+    <canvas id="scene-canvas"></canvas>
+
+    <!-- Crosshair (shown in Pointer Lock first-person mode) -->
+    <div id="crosshair" class="hidden">
+      <div class="crosshair-dot"></div>
+      <div id="interact-prompt" class="interact-prompt hidden">Press [E] or Click to Open Door</div>
+    </div>
+
+    <!-- Top-Left Header & Current Room Indicator -->
+    <div id="hud-top-left" class="glass-panel">
+      <div class="brand-row">
+        <span class="brand-dot"></span>
+        <span class="brand-title">4BHK MODERN INDIAN RESIDENCE</span>
+        <span class="brand-tag">42' × 133'</span>
+      </div>
+      <div id="current-room-name" class="room-name">South Front Lawn</div>
+      <div id="current-room-meta" class="room-meta">42'0" × 41'0" • South-Facing Main Entry</div>
+    </div>
+
+    <!-- Top-Right Mode & Utility Controls -->
+    <div id="hud-top-right" class="glass-panel">
+      <div class="btn-group">
+        <button id="btn-mode-walk" class="hud-btn active" title="First-Person Walk Mode (1)">Walk</button>
+        <button id="btn-mode-orbit" class="hud-btn" title="3D Exterior & Interior Orbit (2)">Orbit</button>
+        <button id="btn-mode-dollhouse" class="hud-btn" title="Cutaway Floor Plan 3D View (3)">Cutaway</button>
+      </div>
+      <div class="divider-v"></div>
+      <button id="btn-toggle-doors" class="hud-btn" title="Open/Close All Doors (O)">Doors: Closed</button>
+      <button id="btn-toggle-dims" class="hud-btn" title="Show/Hide Exact Architectural Dimensions (D)">Dims</button>
+      <button id="btn-toggle-neighbors" class="hud-btn active" title="Toggle West 2-Storey Blind Wall & Neighbor Walls (N)">Neighbors</button>
+      <button id="btn-toggle-minimap" class="hud-btn active" title="Toggle Floor Plan Minimap (M)">Map</button>
+      <button id="btn-help" class="hud-btn" title="Controls & Help (H)">?</button>
+    </div>
+
+    <!-- Left Quick Room Teleport Drawer -->
+    <div id="room-nav" class="glass-panel">
+      <div class="nav-header">
+        <span>ROOMS & SPACES</span>
+        <button id="btn-collapse-nav" class="icon-btn" title="Collapse">−</button>
+      </div>
+      <div id="room-list" class="room-list"></div>
+    </div>
+
+    <!-- Right Interactive Floor Plan Minimap -->
+    <div id="minimap-panel" class="glass-panel">
+      <div class="minimap-header">
+        <span>FLOOR PLAN (N ↑)</span>
+        <span id="compass-dir" class="compass-pill">N</span>
+      </div>
+      <canvas id="minimap-canvas" width="168" height="390"></canvas>
+      <div class="minimap-hint">Click any room to teleport</div>
+    </div>
+
+    <!-- Bottom-Center Sunlight & Daylight Simulator Bar -->
+    <div id="sun-dock" class="glass-panel">
+      <div class="sun-top-row">
+        <div class="sun-title-group">
+          <span id="sun-icon" class="sun-icon">☀</span>
+          <div>
+            <div class="sun-time-line">
+              <span id="sun-time-display">09:30 AM</span>
+              <span id="sun-phase-badge" class="phase-badge">Morning Sun</span>
+            </div>
+            <div id="sun-angle-info" class="sun-meta">Kasganj 27.8°N • Elev 44° • Azim 108° (ESE)</div>
+          </div>
+        </div>
+
+        <div class="season-group">
+          <button class="season-btn" data-season="summer" title="June 21 — High Overhead Indian Summer Sun">Summer</button>
+          <button class="season-btn active" data-season="equinox" title="March / Sept 21 — Balanced Sun">Equinox</button>
+          <button class="season-btn" data-season="winter" title="Dec 21 — Low Southern Winter Sun">Winter</button>
+        </div>
+
+        <button id="btn-sun-play" class="play-btn" title="Animate Sunlight Across the Day (T)">▶ Timelapse</button>
+      </div>
+
+      <div class="slider-row">
+        <span class="slider-label">5:30 AM</span>
+        <input
+          type="range"
+          id="sun-slider"
+          min="5.5"
+          max="21.5"
+          step="0.05"
+          value="9.5"
+        />
+        <span class="slider-label">9:30 PM</span>
+      </div>
+
+      <div class="preset-row">
+        <button class="preset-btn" data-hour="6.5">Dawn 6:30</button>
+        <button class="preset-btn active" data-hour="9.5">Morning 9:30</button>
+        <button class="preset-btn" data-hour="12.5">Noon 12:30</button>
+        <button class="preset-btn" data-hour="15.75">Afternoon 3:45</button>
+        <button class="preset-btn" data-hour="17.8">Golden 5:48</button>
+        <button class="preset-btn" data-hour="20.5">Night 8:30</button>
+      </div>
+    </div>
+
+    <!-- Welcome / Pointer Lock Overlay -->
+    <div id="welcome-overlay">
+      <div class="welcome-card">
+        <div class="welcome-badge">SHEET A-101 • REV 4 • EXACT 1:1 SCALE</div>
+        <h1>Modern Indian 4BHK Residence</h1>
+        <p class="welcome-sub">
+          Interactive 3D architectural walkthrough &amp; daylight simulator built to exact floor-plan
+          dimensions (42'0" × 133'0" plot, Kasganj-Dhantoria Rd).
+        </p>
+
+        <div class="controls-grid">
+          <div class="ctrl-item"><kbd>W A S D</kbd><span>Walk around rooms</span></div>
+          <div class="ctrl-item"><kbd>Mouse</kbd><span>Look around (or click &amp; drag)</span></div>
+          <div class="ctrl-item"><kbd>Shift</kbd><span>Walk faster / Sprint</span></div>
+          <div class="ctrl-item"><kbd>E</kbd><span>Open / close nearby door</span></div>
+          <div class="ctrl-item"><kbd>O</kbd><span>Toggle all doors open</span></div>
+          <div class="ctrl-item"><kbd>1 / 2 / 3</kbd><span>Walk / Orbit / Cutaway view</span></div>
+          <div class="ctrl-item"><kbd>Esc</kbd><span>Release mouse for Sunlight Slider</span></div>
+          <div class="ctrl-item"><kbd>Space</kbd><span>Step / Jump</span></div>
+        </div>
+
+        <div class="welcome-actions">
+          <button id="btn-start-walk" class="primary-btn">Enter House &amp; Walk (First Person)</button>
+          <button id="btn-start-explore" class="secondary-btn">Free Mouse Explore</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="toast hidden"></div>
+
+  </body>
+</html>
